@@ -185,12 +185,12 @@ export default function ContactPage() {
                     <Compass className="w-3.5 h-3.5" /> Peta Lokasi Presisi
                   </div>
                   <h3 className="text-xl sm:text-2xl font-black text-[#2F3E30] tracking-tight">
-                    Fow Coffee Dago
+                    FOW Specialty Coffee
                   </h3>
                 </div>
 
                 <a
-                  href="https://maps.google.com/?q=-6.887955593111059,107.6206037750438"
+                  href="https://www.google.com/maps/place/FOW+Specialty+Coffee/@-2.9890836,104.7435259,17z/data=!3m1!4b1!4m6!3m5!1s0x2e3b7583df3cec67:0x9acd90b3aa5925c4!8m2!3d-2.9890836!4d104.7435259!16s%2Fg%2F11g0zycfn9?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-5 py-2.5 bg-[#738A75] hover:bg-[#5E7560] text-white font-extrabold text-xs rounded-full shadow-md hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center gap-1.5 group self-start sm:self-auto"
@@ -202,16 +202,16 @@ export default function ContactPage() {
 
               {/* Styled Map Container */}
               <div className="relative aspect-video w-full rounded-[24px] overflow-hidden border border-[#2F3E30]/10 shadow-inner bg-stone-100 z-10">
-                {/* Real Interactive Iframe Map (Dago, Coblong, Bandung Coordinates) */}
+                {/* Real Interactive Iframe Map (FOW Specialty Coffee, Palembang) */}
                 <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3961.0221370259837!2d107.6206037750438!3d-6.887955593111059!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e68e6fc6d610ec1%3A0x1d4d081f9b3b8fe!2sDago%2C%20Coblong%2C%20Bandung%20City%2C%20West%20Java!5e0!3m2!1sen!2sid!4v1715100000000!5m2!1sen!2sid"
+                  src="https://www.google.com/maps?q=-2.9890836,104.7435259&output=embed"
                   width="100%"
                   height="100%"
                   style={{ border: 0 }}
                   allowFullScreen={true}
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                  title="Peta Lokasi Fow Coffee Dago"
+                  title="Peta Lokasi FOW Specialty Coffee Palembang"
                   className="absolute inset-0 grayscale contrast-125 opacity-90 hover:grayscale-0 hover:opacity-100 transition-all duration-700 ease-out"
                 />
                 
@@ -220,7 +220,7 @@ export default function ContactPage() {
               </div>
 
               <p className="text-xs text-stone-600 font-medium leading-relaxed text-left relative z-10">
-                Kedai utama kami bertempat di kawasan dataran tinggi Dago yang sejuk dan asri, dikelilingi rindangnya pepohonan pinus. Sangat nyaman untuk bersantai produktif ataupun berkumpul hangat bersama kerabat dekat.
+                Kunjungi FOW Specialty Coffee di 30 Ilir, Kota Palembang. Buka Google Maps untuk melihat petunjuk arah menuju lokasi.
               </p>
             </div>
           </div>
