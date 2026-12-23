@@ -85,13 +85,12 @@ export default function ReservationPage() {
     try {
       if (isSupabaseConfigured() && supabase) {
         // Online Supabase Mode
-        const { data, error } = await supabase
+        const { error } = await supabase
           .from("reservations")
-          .insert([bookingData])
-          .select();
+          .insert([bookingData]);
 
         if (error) throw error;
-        setConfirmedBooking(data?.[0] || bookingData);
+        setConfirmedBooking(bookingData);
       } else {
         // Offline / Demo Mode fallback
         const localData = localStorage.getItem("coffee_local_reservations");
@@ -107,9 +106,32 @@ export default function ReservationPage() {
       setSuccess(true);
       // Scroll to top of the viewport
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err: any) {
-      console.error("Gagal melakukan reservasi:", err);
-      setErrorMsg(err.message || "Terjadi kesalahan internal. Mohon coba beberapa saat lagi.");
+    } catch (err: unknown) {
+      const errorInfo = typeof err === "object" && err !== null
+        ? err as { code?: unknown; details?: unknown; hint?: unknown; message?: unknown; status?: unknown }
+        : {};
+      const code = typeof errorInfo.code === "string" ? errorInfo.code : "";
+      const message = [
+        errorInfo.message,
+        errorInfo.details,
+        errorInfo.hint,
+      ].filter((value): value is string => typeof value === "string" && value.trim().length > 0).join(" ");
+      const diagnostic = [
+        code && `code=${code}`,
+        typeof errorInfo.status === "number" && `status=${errorInfo.status}`,
+        message,
+      ].filter(Boolean).join(" | ");
+
+      console.error("Gagal melakukan reservasi:", diagnostic || (err instanceof Error ? err.message : String(err)));
+      if (code === "42501") {
+        setErrorMsg("Database menolak penyimpanan reservasi (izin/RLS). Periksa kebijakan INSERT pada tabel reservations di Supabase.");
+      } else if (code === "42P01" || code === "PGRST205") {
+        setErrorMsg("Tabel reservations belum tersedia di Supabase. Jalankan bagian tabel reservasi dari supabase/schema.sql.");
+      } else if (/failed to fetch/i.test(message)) {
+        setErrorMsg("Tidak dapat menghubungi Supabase. Periksa NEXT_PUBLIC_SUPABASE_URL, status project Supabase, dan koneksi internet.");
+      } else {
+        setErrorMsg(message || "Reservasi gagal disimpan. Mohon periksa koneksi dan coba beberapa saat lagi.");
+      }
     } finally {
       setLoading(false);
     }
@@ -209,7 +231,7 @@ export default function ReservationPage() {
                     </div>
                     <div className="text-xs">
                       <span className="text-stone-400 font-extrabold block uppercase tracking-wide text-[9px]">Lokasi Kami</span>
-                      <span className="font-extrabold text-[#2F3E30]">Dago, Bandung Utara</span>
+                      <span className="font-extrabold text-[#2F3E30]">Palembang</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">

@@ -39,9 +39,9 @@ export default function ContactPage() {
     {
       icon: MapPin,
       title: "Alamat Kami",
-      details: "Jl. Bumi Lestari No. 42, Dago, Bandung, Jawa Barat 40135",
+      details: "Jl. Ki Ranggo Wirosantiko 30 Ilir, Kec. Ilir Bar. II Kota Palembang, Sumatera Selatan 30121, 30 Ilir, Kec. Ilir Bar. II, Kota Palembang, Sumatera Selatan 30128",
       actionText: "Buka Petunjuk Arah",
-      link: "https://maps.google.com/?q=-6.887955593111059,107.6206037750438"
+      link: "https://www.google.com/maps/place/FOW+Specialty+Coffee/@-2.9890836,104.7435259,17z/data=!3m1!4b1!4m6!3m5!1s0x2e3b7583df3cec67:0x9acd90b3aa5925c4!8m2!3d-2.9890836!4d104.7435259!16s%2Fg%2F11g0zycfn9?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D"
     },
     {
       icon: Phone,
