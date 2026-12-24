@@ -6,9 +6,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import Link from "next/link";
+import { Check, ShoppingCart } from "lucide-react";
 
 export type CartItemInput = {
   id: string;
@@ -69,6 +72,14 @@ export function formatCartTotal(amount: number) {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [addedItem, setAddedItem] = useState<{ id: number; name: string } | null>(null);
+  const notificationId = useRef(0);
+
+  useEffect(() => {
+    if (!addedItem) return;
+    const timeoutId = window.setTimeout(() => setAddedItem(null), 2500);
+    return () => window.clearTimeout(timeoutId);
+  }, [addedItem]);
 
   useEffect(() => {
     try {
@@ -117,6 +128,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
           : line)
         : [...current, { ...item, key, quantity: 1 }];
     });
+    notificationId.current += 1;
+    setAddedItem({ id: notificationId.current, name: item.name });
   }, []);
 
   const setQuantity = useCallback((key: string, quantity: number) => {
@@ -140,7 +153,35 @@ export function CartProvider({ children }: { children: ReactNode }) {
     items, isLoaded, itemCount, subtotal, addItem, setQuantity, removeItem, clearCart,
   }), [items, isLoaded, itemCount, subtotal, addItem, setQuantity, removeItem, clearCart]);
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+      {addedItem && (
+        <div
+          key={addedItem.id}
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-[100] flex max-w-[calc(100vw-2.5rem)] items-center gap-3 rounded-xl border border-[#738A75]/20 bg-white px-4 py-3 text-[#2F3E30] shadow-xl"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#738A75]/10">
+            <Check className="h-5 w-5 text-[#5E7560]" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold">Ditambahkan ke keranjang</p>
+            <p className="max-w-52 truncate text-xs text-stone-500">{addedItem.name}</p>
+          </div>
+          <Link
+            href="/cart"
+            onClick={() => setAddedItem(null)}
+            className="ml-1 inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#5E7560] hover:underline"
+          >
+            <ShoppingCart className="h-4 w-4" />
+            Lihat
+          </Link>
+        </div>
+      )}
+    </CartContext.Provider>
+  );
 }
 
 export function useCart() {

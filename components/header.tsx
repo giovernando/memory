@@ -100,36 +100,52 @@ export function Header() {
             Coffee.
           </Link>
 
-          {/* Right Floating Circle (Hamburger Menu Button) */}
-          <button
-            type="button"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="pointer-events-auto relative z-50 h-12 w-12 rounded-full bg-[#F4F1EA] text-[#2F3E30] border border-[#2F3E30]/10 flex items-center justify-center shadow-md transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none"
-            aria-label="Toggle menu"
-          >
-            <motion.div
-              className="flex flex-col items-center justify-center gap-1.2 w-5 h-5"
-              animate={isMenuOpen ? "opened" : "closed"}
-              variants={hamburgerVariants}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
+          <div className="flex items-center gap-2">
+            <Link
+              href="/cart"
+              aria-label={`Keranjang, ${itemCount} item`}
+              title="Keranjang"
+              className="pointer-events-auto relative z-50 flex h-12 w-12 items-center justify-center rounded-full border border-[#2F3E30]/10 bg-[#F4F1EA] text-[#2F3E30] shadow-md transition-all duration-300 hover:scale-105 active:scale-95"
             >
-              <motion.span
-                variants={line1Variants}
-                className="h-[2px] w-5 rounded-full bg-[#2F3E30] block origin-center"
-                transition={{ duration: 0.3 }}
-              />
-              <motion.span
-                variants={line2Variants}
-                className="h-[2px] w-5 rounded-full bg-[#2F3E30] block origin-center"
-                transition={{ duration: 0.2 }}
-              />
-              <motion.span
-                variants={line3Variants}
-                className="h-[2px] w-5 rounded-full bg-[#2F3E30] block origin-center"
-                transition={{ duration: 0.3 }}
-              />
-            </motion.div>
-          </button>
+              <ShoppingBag className="h-5 w-5" />
+              {itemCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6F1D1D] px-1 text-[10px] font-bold text-white">
+                  {itemCount}
+                </span>
+              )}
+            </Link>
+
+            {/* Hamburger Menu Button */}
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="pointer-events-auto relative z-50 h-12 w-12 rounded-full bg-[#F4F1EA] text-[#2F3E30] border border-[#2F3E30]/10 flex items-center justify-center shadow-md transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none"
+              aria-label="Toggle menu"
+            >
+              <motion.div
+                className="flex flex-col items-center justify-center gap-1.2 w-5 h-5"
+                animate={isMenuOpen ? "opened" : "closed"}
+                variants={hamburgerVariants}
+                transition={{ duration: 0.3, ease: "easeInOut" }}
+              >
+                <motion.span
+                  variants={line1Variants}
+                  className="h-[2px] w-5 rounded-full bg-[#2F3E30] block origin-center"
+                  transition={{ duration: 0.3 }}
+                />
+                <motion.span
+                  variants={line2Variants}
+                  className="h-[2px] w-5 rounded-full bg-[#2F3E30] block origin-center"
+                  transition={{ duration: 0.2 }}
+                />
+                <motion.span
+                  variants={line3Variants}
+                  className="h-[2px] w-5 rounded-full bg-[#2F3E30] block origin-center"
+                  transition={{ duration: 0.3 }}
+                />
+              </motion.div>
+            </button>
+          </div>
         </div>
 
         {/* Desktop Header (hidden on mobile, shown on desktop) */}
@@ -229,15 +245,6 @@ export function Header() {
                       onClick={() => setIsMenuOpen(false)}
                     >
                       Menu
-                    </Link>
-                  </motion.div>
-                  <motion.div variants={menuItemVariants} className="text-center">
-                    <Link
-                      href="/cart"
-                      className="text-xl font-bold text-[#2F3E30] transition-colors hover:opacity-60 block"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      Keranjang{itemCount > 0 ? ` (${itemCount})` : ""}
                     </Link>
                   </motion.div>
                   <motion.div variants={menuItemVariants} className="text-center">
