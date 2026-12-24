@@ -6,10 +6,16 @@ import {
   Key, LogOut, Coffee, Image as ImageIcon, Sliders, Layers, 
   Plus, Trash2, Edit3, Save, X, UploadCloud, CheckCircle2, 
   AlertCircle, ArrowRight, Star, ChevronRight, Info, Calendar,
-  Database, RefreshCw, BarChart3, Clock, Settings, Mail, Lock
+  Database, RefreshCw, BarChart3, Clock, Settings, Mail, Lock, ShoppingBag
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import imageCompression from "browser-image-compression";
+import { formatCartTotal, parsePrice } from "@/components/cart-provider";
+import {
+  getAllDemoOrders,
+  updateDemoOrderStatus,
+} from "@/lib/order-history";
+import { getPaymentMethodLabel } from "@/lib/payment-methods";
 
 // Helper for default local/static records so the Admin is immediately pre-populated for a premium experience
 const DEFAULT_MENU_ITEMS = [
@@ -17,7 +23,7 @@ const DEFAULT_MENU_ITEMS = [
     id: "1", 
     name: "Signature Espresso", 
     description: "Rich and robust double-shot espresso brewed from our premium house blend.", 
-    price: "$6.50", 
+    price: "Rp25.000",
     image_url: "/images/foto10.webp",
     category: "Coffee",
     sizes: "Single, Double",
@@ -33,7 +39,7 @@ const DEFAULT_MENU_ITEMS = [
     id: "2", 
     name: "Vanilla Cloud Latte", 
     description: "Smooth espresso blended with creamy milk and cold-pressed vanilla bean syrup.", 
-    price: "$8.40", 
+    price: "Rp35.000",
     image_url: "/images/foto11.webp",
     category: "Specialties",
     sizes: "Regular, Large",
@@ -49,7 +55,7 @@ const DEFAULT_MENU_ITEMS = [
     id: "3", 
     name: "Matcha Harmony", 
     description: "Japanese matcha whisked with silky steamed milk.", 
-    price: "$9.80", 
+    price: "Rp32.000",
     image_url: "/images/foto12.webp",
     category: "Non-Coffee",
     sizes: "Regular, Large",
@@ -65,7 +71,7 @@ const DEFAULT_MENU_ITEMS = [
     id: "4", 
     name: "Blueberry Muffin", 
     description: "Freshly baked muffin bursting with plump blueberries and a crumble top.", 
-    price: "$6.20", 
+    price: "Rp20.000",
     image_url: "/images/foto13.webp",
     category: "Pastries",
     sizes: "One Size",
@@ -171,11 +177,12 @@ const DEFAULT_RESERVATIONS = [
 
 export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasSupabaseSession, setHasSupabaseSession] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [dbStatus, setDbStatus] = useState<"checking" | "connected" | "offline">("checking");
-  const [activeTab, setActiveTab] = useState<"overview" | "menu" | "gallery" | "sections" | "countdown" | "reservations">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "menu" | "gallery" | "sections" | "countdown" | "reservations" | "orders">("overview");
   
   // Data States
   const [menuItems, setMenuItems] = useState<any[]>([]);
@@ -184,6 +191,8 @@ export default function AdminDashboard() {
   const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
   const [homepageCards, setHomepageCards] = useState<any[]>([]);
   const [reservations, setReservations] = useState<any[]>([]);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [ordersError, setOrdersError] = useState("");
 
   // Countdown Config states
   const [countdownTitle, setCountdownTitle] = useState("Festival Kopi Spesial");
@@ -200,6 +209,17 @@ export default function AdminDashboard() {
   const [currentGalleryEdit, setCurrentGalleryEdit] = useState<any | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
+  const loadLocalOrders = () => {
+    try {
+      setOrders(getAllDemoOrders());
+      setOrdersError("");
+    } catch (error) {
+      console.error("Failed loading demo orders:", error);
+      setOrders([]);
+      setOrdersError("Riwayat pesanan demo tidak dapat dibaca dari browser ini.");
+    }
+  };
+
   // Check login, DB configuration, and local configs on mount
   useEffect(() => {
     const checkAuthAndConfig = async () => {
@@ -214,6 +234,7 @@ export default function AdminDashboard() {
       // 2. Check Database config and connection
       if (!isSupabaseConfigured() || !supabase) {
         setDbStatus("offline");
+        setHasSupabaseSession(false);
         setMenuItems(DEFAULT_MENU_ITEMS);
         setGalleryItems(DEFAULT_GALLERY_ITEMS);
         setFeaturedProducts(DEFAULT_FEATURED_PRODUCTS);
@@ -226,6 +247,7 @@ export default function AdminDashboard() {
         } else {
           setReservations(DEFAULT_RESERVATIONS);
         }
+        loadLocalOrders();
 
         // Offline Auth fallback
         const auth = localStorage.getItem("coffee_admin_auth");
@@ -247,8 +269,11 @@ export default function AdminDashboard() {
         // Online Auth check: check Supabase session
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
+          setHasSupabaseSession(true);
           setIsAuthenticated(true);
         } else {
+          setHasSupabaseSession(false);
+          loadLocalOrders();
           const auth = localStorage.getItem("coffee_admin_auth");
           if (auth === "true") {
             setIsAuthenticated(true);
@@ -257,6 +282,7 @@ export default function AdminDashboard() {
       } catch (err) {
         console.error("Database check failed:", err);
         setDbStatus("offline");
+        setHasSupabaseSession(false);
         setMenuItems(DEFAULT_MENU_ITEMS);
         setGalleryItems(DEFAULT_GALLERY_ITEMS);
         setFeaturedProducts(DEFAULT_FEATURED_PRODUCTS);
@@ -269,6 +295,7 @@ export default function AdminDashboard() {
         } else {
           setReservations(DEFAULT_RESERVATIONS);
         }
+        loadLocalOrders();
 
         const auth = localStorage.getItem("coffee_admin_auth");
         if (auth === "true") {
@@ -351,6 +378,27 @@ export default function AdminDashboard() {
         console.warn("Reservations fetch error:", resErr);
         const localRes = localStorage.getItem("coffee_local_reservations");
         setReservations(localRes ? JSON.parse(localRes) : DEFAULT_RESERVATIONS);
+      }
+
+      const { data: { session } } = await supabase.auth.getSession();
+      setHasSupabaseSession(Boolean(session));
+      if (session) {
+        const { data: orderData, error: orderErr } = await supabase
+          .from("orders")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (orderErr) {
+          console.error("Failed loading orders:", orderErr);
+          setOrders([]);
+          setOrdersError(`Gagal memuat pesanan: ${orderErr.message}`);
+        } else {
+          setOrders(orderData || []);
+          setOrdersError("");
+        }
+      } else {
+        loadLocalOrders();
+        setOrdersError("Masuk dengan akun Supabase untuk memuat pesanan online. Data demo lokal hanya tersedia di browser ini.");
       }
 
     } catch (err) {
@@ -722,6 +770,45 @@ export default function AdminDashboard() {
     } catch (err: any) {
       console.error("Failed to update reservation status:", err);
       showFeedback("error", err.message || "Gagal mengubah status reservasi.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOrderStatus = async (
+    order: any,
+    newStatus: "pending" | "confirmed" | "completed" | "cancelled",
+  ) => {
+    setLoading(true);
+    try {
+      if (dbStatus !== "connected" || !hasSupabaseSession || !supabase) {
+        updateDemoOrderStatus(String(order.id || ""), order.order_code, newStatus);
+        setOrders((current) => current.map((item) =>
+          item.id === order.id ? { ...item, status: newStatus } : item,
+        ));
+        showFeedback("success", `[Lokal] Status pesanan diubah menjadi ${newStatus}.`);
+        return;
+      }
+
+      const { error } = await supabase
+        .from("orders")
+        .update({ status: newStatus })
+        .eq("id", order.id);
+      if (error) throw error;
+
+      setOrders((current) => current.map((item) =>
+        item.id === order.id ? { ...item, status: newStatus } : item,
+      ));
+
+      try {
+        updateDemoOrderStatus(String(order.id), order.order_code, newStatus);
+      } catch (historyError) {
+        console.error("Order status updated remotely but demo history did not update:", historyError);
+      }
+      showFeedback("success", `Status pesanan ${order.order_code || ""} berhasil diubah.`);
+    } catch (err: any) {
+      console.error("Failed to update order status:", err);
+      showFeedback("error", err.message || "Gagal mengubah status pesanan.");
     } finally {
       setLoading(false);
     }
@@ -1148,6 +1235,21 @@ export default function AdminDashboard() {
               </div>
               <ChevronRight className={`w-4 h-4 stroke-[2.5] ${activeTab === "reservations" ? "translate-x-1" : ""}`} />
             </button>
+
+            <button
+              onClick={() => setActiveTab("orders")}
+              className={`w-full flex items-center justify-between p-3.5 px-4 rounded-none border-2 transition-all duration-150 text-xs font-black uppercase tracking-wider ${
+                activeTab === "orders"
+                  ? "bg-[#A8E6CF] text-black border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] -translate-x-0.5 -translate-y-0.5"
+                  : "text-stone-600 border-transparent hover:border-black hover:bg-[#F1EEDC]"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <ShoppingBag className="w-4 h-4 stroke-[2.5]" />
+                <span>Pesanan Masuk ({orders.filter((order) => order.status === "pending").length})</span>
+              </div>
+              <ChevronRight className={`w-4 h-4 stroke-[2.5] ${activeTab === "orders" ? "translate-x-1" : ""}`} />
+            </button>
           </nav>
         </div>
 
@@ -1562,6 +1664,168 @@ export default function AdminDashboard() {
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {activeTab === "orders" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="flex flex-col gap-4 border-b-[3px] border-black pb-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-left">
+                  <div className="mb-1 inline-block border-2 border-black bg-black px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-[#A8E6CF]">
+                    Incoming Orders
+                  </div>
+                  <h2 className="text-2xl font-black uppercase tracking-tighter">Pesanan Online</h2>
+                  <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-stone-600">
+                    Tinjau pesanan, konfirmasi, lalu tandai selesai atau dibatalkan.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => loadAllData()}
+                  disabled={loading}
+                  className="flex items-center justify-center gap-2 border-[2px] border-black bg-white px-4 py-2 text-[10px] font-black uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+                  Muat ulang
+                </button>
+              </div>
+
+              {ordersError && (
+                <div className="border-[2px] border-amber-700 bg-amber-50 p-4 text-xs font-bold leading-relaxed text-amber-900">
+                  {ordersError}
+                  {dbStatus === "connected" && (
+                    <span className="mt-1 block">Jalankan migration terbaru di supabase/orders.sql dan pastikan admin masuk dengan akun Supabase.</span>
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { label: "Menunggu", status: "pending", color: "bg-amber-100 text-amber-800" },
+                  { label: "Dikonfirmasi", status: "confirmed", color: "bg-sky-100 text-sky-800" },
+                  { label: "Selesai", status: "completed", color: "bg-green-100 text-green-800" },
+                ].map((summary) => (
+                  <div key={summary.status} className={`border-[2px] border-black p-3 text-left ${summary.color}`}>
+                    <span className="block text-[9px] font-black uppercase tracking-wider">{summary.label}</span>
+                    <span className="mt-1 block text-2xl font-black">
+                      {orders.filter((order) => order.status === summary.status).length}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {orders.length === 0 ? (
+                <div className="border-[3px] border-dashed border-black bg-white py-14 text-center text-sm font-bold uppercase text-stone-500">
+                  Belum ada pesanan untuk ditampilkan.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-5">
+                  {orders.map((order) => {
+                    const orderItems = Array.isArray(order.order_items) ? order.order_items : [];
+                    const statusLabel = order.status === "pending"
+                      ? "Menunggu"
+                      : order.status === "confirmed"
+                        ? "Dikonfirmasi"
+                        : order.status === "completed"
+                          ? "Selesai"
+                          : "Dibatalkan";
+                    const statusColor = order.status === "pending"
+                      ? "bg-amber-300"
+                      : order.status === "confirmed"
+                        ? "bg-sky-300"
+                        : order.status === "completed"
+                          ? "bg-green-300"
+                          : "bg-red-300";
+
+                    return (
+                      <article key={order.id || order.order_code} className="border-[3px] border-black border-l-[12px] border-l-[#A8E6CF] bg-white p-5 shadow-[6px_6px_0px_0px_rgba(4,4,4,1)]">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="text-left">
+                            <p className="text-[9px] font-black uppercase tracking-widest text-stone-500">Kode pesanan</p>
+                            <h3 className="text-lg font-black uppercase tracking-tight">{order.order_code || order.id}</h3>
+                          </div>
+                          <span className={`border-2 border-black px-2.5 py-1 text-[10px] font-black uppercase ${statusColor}`}>
+                            {statusLabel}
+                          </span>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-3 border-[2px] border-black bg-stone-50 p-4 text-left text-xs sm:grid-cols-5">
+                          <div>
+                            <span className="block text-[9px] font-black uppercase text-stone-500">Customer</span>
+                            <span className="font-bold">{order.customer_name}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[9px] font-black uppercase text-stone-500">Telepon</span>
+                            <span className="font-bold">{order.customer_phone}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[9px] font-black uppercase text-stone-500">Tipe pesanan</span>
+                            <span className="font-bold">{order.fulfillment_type === "delivery" ? "Diantar" : "Ambil di kedai"}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[9px] font-black uppercase text-stone-500">Pembayaran</span>
+                            <span className="font-bold">{getPaymentMethodLabel(order.payment_method)}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[9px] font-black uppercase text-stone-500">Waktu</span>
+                            <span className="font-bold">{order.created_at ? new Date(order.created_at).toLocaleString("id-ID") : "-"}</span>
+                          </div>
+                        </div>
+
+                        {order.delivery_address && (
+                          <p className="mt-3 border-2 border-black bg-[#F1EEDC] p-3 text-left text-xs">
+                            <strong>Alamat antar:</strong> {order.delivery_address}
+                          </p>
+                        )}
+
+                        <div className="mt-4 space-y-2 border-b-2 border-black/10 pb-4 text-left">
+                          {orderItems.map((item: any, index: number) => (
+                            <div key={`${item.id || item.name}-${index}`} className="flex justify-between gap-4 text-xs">
+                              <span className="font-bold">{item.quantity} × {item.name}{item.size ? ` (${item.size})` : ""}</span>
+                              <span className="shrink-0 font-black">
+                                {formatCartTotal((parsePrice(String(item.price || "0")) + Number(item.sizeSurcharge || 0)) * Number(item.quantity || 0))}
+                              </span>
+                            </div>
+                          ))}
+                          <div className="flex justify-between pt-2 text-sm font-black">
+                            <span>Total</span>
+                            <span>{formatCartTotal(Number(order.subtotal) || 0)}</span>
+                          </div>
+                          {order.notes && <p className="pt-1 text-xs text-stone-600">Catatan: {order.notes}</p>}
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {order.status === "pending" && (
+                            <>
+                              <button type="button" disabled={loading} onClick={() => handleOrderStatus(order, "confirmed")} className="border-[2px] border-black bg-green-400 px-4 py-2 text-[10px] font-black uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:opacity-50">
+                                Konfirmasi pesanan
+                              </button>
+                              <button type="button" disabled={loading} onClick={() => handleOrderStatus(order, "cancelled")} className="border-[2px] border-black bg-red-300 px-4 py-2 text-[10px] font-black uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:opacity-50">
+                                Batalkan
+                              </button>
+                            </>
+                          )}
+                          {order.status === "confirmed" && (
+                            <>
+                              <button type="button" disabled={loading} onClick={() => handleOrderStatus(order, "completed")} className="border-[2px] border-black bg-sky-300 px-4 py-2 text-[10px] font-black uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:opacity-50">
+                                Tandai selesai
+                              </button>
+                              <button type="button" disabled={loading} onClick={() => handleOrderStatus(order, "cancelled")} className="border-[2px] border-black bg-red-300 px-4 py-2 text-[10px] font-black uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:opacity-50">
+                                Batalkan
+                              </button>
+                            </>
+                          )}
+                          {(order.status === "completed" || order.status === "cancelled") && (
+                            <button type="button" disabled={loading} onClick={() => handleOrderStatus(order, "pending")} className="border-[2px] border-black bg-stone-200 px-4 py-2 text-[10px] font-black uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] disabled:opacity-50">
+                              Kembalikan ke menunggu
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -2126,7 +2390,7 @@ export default function AdminDashboard() {
                     type="text"
                     name="price"
                     defaultValue={currentMenuEdit?.price || ""}
-                    placeholder="Contoh: $6.50"
+                    placeholder="Contoh: Rp25.000"
                     className="w-full bg-white border-[3px] border-black rounded-none p-3 px-4 text-xs text-black font-bold focus:outline-none focus:bg-yellow-50"
                   />
                 </div>
