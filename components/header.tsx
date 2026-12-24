@@ -3,11 +3,13 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, Variants } from "framer-motion";
-import { Calendar } from "lucide-react";
+import { Calendar, ShoppingBag } from "lucide-react";
+import { useCart } from "@/components/cart-provider";
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const { itemCount } = useCart();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -150,6 +152,13 @@ export function Header() {
               <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-[2px] bg-[#2F3E30] group-hover:w-1/2 transition-all duration-300 rounded-full" />
             </Link>
             <Link
+              href="/order-history"
+              className="text-[#2F3E30] font-sans font-semibold text-sm lg:text-base transition-all duration-300 hover:opacity-80 relative group py-1"
+            >
+              Riwayat
+              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-[2px] bg-[#2F3E30] group-hover:w-1/2 transition-all duration-300 rounded-full" />
+            </Link>
+            <Link
               href="/about"
               className="text-[#2F3E30] font-sans font-semibold text-sm lg:text-base transition-all duration-300 hover:opacity-80 relative group py-1"
             >
@@ -172,13 +181,26 @@ export function Header() {
             </Link>
           </nav>
 
-          {/* Reservasi Button */}
-          <Link
-            href="/reservation"
-            className="px-8 py-3 rounded-full bg-[#738A75] hover:bg-[#5E7560] text-white font-sans font-semibold text-sm lg:text-base shadow-md shadow-[#738A75]/10 hover:scale-105 active:scale-95 transition-all duration-300 block"
-          >
-            Reservasi
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/cart"
+              aria-label={`Keranjang, ${itemCount} item`}
+              className="relative flex h-11 w-11 items-center justify-center rounded-full border border-[#2F3E30]/10 text-[#2F3E30] transition-colors hover:bg-white/60"
+            >
+              <ShoppingBag className="h-5 w-5" />
+              {itemCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6F1D1D] px-1 text-[10px] font-bold text-white">
+                  {itemCount}
+                </span>
+              )}
+            </Link>
+            <Link
+              href="/reservation"
+              className="px-8 py-3 rounded-full bg-[#738A75] hover:bg-[#5E7560] text-white font-sans font-semibold text-sm lg:text-base shadow-md shadow-[#738A75]/10 hover:scale-105 active:scale-95 transition-all duration-300 block"
+            >
+              Reservasi
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -214,6 +236,24 @@ export function Header() {
                       onClick={() => setIsMenuOpen(false)}
                     >
                       Menu
+                    </Link>
+                  </motion.div>
+                  <motion.div variants={menuItemVariants} className="text-center">
+                    <Link
+                      href="/cart"
+                      className="text-xl font-bold text-[#2F3E30] transition-colors hover:opacity-60 block"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      Keranjang{itemCount > 0 ? ` (${itemCount})` : ""}
+                    </Link>
+                  </motion.div>
+                  <motion.div variants={menuItemVariants} className="text-center">
+                    <Link
+                      href="/order-history"
+                      className="text-xl font-bold text-[#2F3E30] transition-colors hover:opacity-60 block"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      Riwayat Pesanan
                     </Link>
                   </motion.div>
                   <motion.div variants={menuItemVariants} className="text-center">

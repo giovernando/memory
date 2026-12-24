@@ -8,9 +8,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, Star, Check, Sparkles, X, Plus,
   MessageSquare, Sliders, ChevronRight, Clock, ShieldCheck, HelpCircle, ArrowLeft, Heart,
-  Flame, Snowflake, Droplets
+  Flame, Snowflake, Droplets, ShoppingCart
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { formatCartTotal, parsePrice, useCart } from "@/components/cart-provider";
 
 // Backwards compatibility mock list matching admin panel items
 const DEFAULT_MENU_ITEMS = [
@@ -18,7 +19,7 @@ const DEFAULT_MENU_ITEMS = [
     id: "1",
     name: "Signature Espresso",
     description: "Rich and robust double-shot espresso brewed from our premium house blend.",
-    price: "$6.50",
+    price: "Rp25.000",
     image_url: "/images/foto10.webp",
     category: "Coffee",
     sizes: "Single, Double",
@@ -33,7 +34,7 @@ const DEFAULT_MENU_ITEMS = [
     id: "2",
     name: "Vanilla Cloud Latte",
     description: "Smooth espresso blended with creamy milk and cold-pressed vanilla bean syrup.",
-    price: "$8.40",
+    price: "Rp35.000",
     image_url: "/images/foto11.webp",
     category: "Specialties",
     sizes: "Regular, Large",
@@ -48,7 +49,7 @@ const DEFAULT_MENU_ITEMS = [
     id: "3",
     name: "Matcha Harmony",
     description: "Japanese matcha whisked with silky steamed milk.",
-    price: "$9.80",
+    price: "Rp32.000",
     image_url: "/images/foto12.webp",
     category: "Non-Coffee",
     sizes: "Regular, Large",
@@ -63,7 +64,7 @@ const DEFAULT_MENU_ITEMS = [
     id: "4",
     name: "Blueberry Muffin",
     description: "Freshly baked muffin bursting with plump blueberries and a crumble top.",
-    price: "$6.20",
+    price: "Rp20.000",
     image_url: "/images/foto13.webp",
     category: "Pastries",
     sizes: "One Size",
@@ -111,7 +112,10 @@ const cardVariants: any = {
   }
 };
 
+const getSizeSurcharge = (size: string) => size === "Double" ? 10000 : 0;
+
 export default function MenuPage() {
+  const { addItem } = useCart();
   const [menuItems, setMenuItems] = useState<any[]>(DEFAULT_MENU_ITEMS);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -125,6 +129,10 @@ export default function MenuPage() {
   const [selectedIce, setSelectedIce] = useState<string>("Normal Ice");
   const [customInstructions, setCustomInstructions] = useState<string>("");
   const [activeInstructionsPresets, setActiveInstructionsPresets] = useState<string[]>([]);
+  const selectedSizeSurcharge = getSizeSurcharge(selectedSize);
+  const selectedItemTotal = selectedItem
+    ? parsePrice(selectedItem.price) + selectedSizeSurcharge
+    : 0;
 
   // Review adding states
   const [reviewerName, setReviewerName] = useState<string>("");
@@ -232,6 +240,41 @@ export default function MenuPage() {
     setActiveInstructionsPresets(prev =>
       prev.includes(preset) ? prev.filter(p => p !== preset) : [...prev, preset]
     );
+  };
+
+  const handleAddToCart = () => {
+    if (!selectedItem) return;
+    addItem({
+      id: String(selectedItem.id),
+      name: selectedItem.name,
+      price: selectedItem.price,
+      image_url: selectedItem.image_url || "/placeholder.svg",
+      size: selectedSize || "Regular",
+      sizeSurcharge: selectedSizeSurcharge,
+      sugar: selectedSugar,
+      ice: selectedIce,
+      instructions: [...activeInstructionsPresets, customInstructions.trim()]
+        .filter(Boolean)
+        .join(", "),
+    });
+    setSelectedItem(null);
+  };
+
+  const handleQuickAdd = (item: any) => {
+    const isDrink = ["coffee", "non-coffee", "specialties"].includes(
+      String(item.category).toLowerCase(),
+    );
+    addItem({
+      id: String(item.id),
+      name: item.name,
+      price: item.price,
+      image_url: item.image_url || "/placeholder.svg",
+      size: item.sizes?.split(",")[0]?.trim() || "Regular",
+      sizeSurcharge: getSizeSurcharge(item.sizes?.split(",")[0]?.trim() || "Regular"),
+      sugar: isDrink ? "Normal Sugar" : "",
+      ice: isDrink ? "Normal Ice" : "",
+      instructions: "",
+    });
   };
 
   // Submit Review form
@@ -471,9 +514,24 @@ export default function MenuPage() {
                         onClick={(e) => {
                           e.stopPropagation(); // Prevent modal opening on click
                         }}
+                        type="button"
+                        aria-label={`Sukai ${item.name}`}
                         className="absolute top-4 right-4 w-9 h-9 bg-white/85 backdrop-blur-sm rounded-full flex items-center justify-center border border-[#2F3E30]/5 shadow-md hover:scale-110 active:scale-95 transition-all duration-200 z-20 text-stone-600 hover:text-red-500"
                       >
                         <Heart className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleQuickAdd(item);
+                        }}
+                        aria-label={`Tambah ${item.name} ke keranjang`}
+                        title="Tambah ke keranjang"
+                        className="absolute bottom-4 right-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-[#2F3E30]/10 bg-white/95 text-[#2F3E30] shadow-md transition-all hover:scale-110 hover:bg-[#738A75] hover:text-white active:scale-95"
+                      >
+                        <ShoppingCart className="h-4 w-4" />
                       </button>
                     </div>
 
@@ -582,7 +640,7 @@ export default function MenuPage() {
                         {selectedItem.name}
                       </h2>
                       <span className="text-lg md:text-2xl font-black text-[#738A75] bg-white dark:bg-stone-900 border border-[#2F3E30]/5 px-4 py-1.5 rounded-2xl shadow-sm shrink-0">
-                        {selectedItem.price}
+                        {formatCartTotal(selectedItemTotal)}
                       </span>
                     </div>
                   </div>
@@ -855,14 +913,15 @@ export default function MenuPage() {
                   </form>
                 </div>
 
-                {/* Bottom general actions: Close modal button */}
+                {/* Bottom general actions */}
                 <div className="flex gap-4 border-t border-[#2F3E30]/10 pt-6 mt-10">
                   <button
                     type="button"
-                    onClick={() => setSelectedItem(null)}
-                    className="w-full bg-[#2F3E30] hover:bg-[#202c21] text-white font-bold py-3 px-6 rounded-xl transition-all duration-200 uppercase tracking-wider text-xs"
+                    onClick={handleAddToCart}
+                    className="w-full bg-[#738A75] hover:bg-[#5E7560] text-white font-bold py-3 px-6 rounded-xl transition-all duration-200 uppercase tracking-wider text-xs flex items-center justify-center gap-2"
                   >
-                    Kembali ke Daftar Menu
+                    <Plus className="w-4 h-4" />
+                    Tambah ke Keranjang
                   </button>
                 </div>
 
@@ -1239,15 +1298,15 @@ export default function MenuPage() {
                 <div className="flex flex-col text-left">
                   <span className="text-[10px] text-stone-400 dark:text-stone-500 font-bold uppercase tracking-wider">Total</span>
                   <span className="text-xl font-black text-[#738A75] dark:text-[#a0b9a2]">
-                    {selectedItem.price}
+                    {formatCartTotal(selectedItemTotal)}
                   </span>
                 </div>
                 <button
-                  onClick={() => setSelectedItem(null)}
-                  className="bg-[#2F3E30] hover:bg-[#202c21] text-white font-black px-6 py-3.5 rounded-2xl flex items-center gap-2 text-xs uppercase tracking-wider transition-all active:scale-95 shadow-md"
+                  onClick={handleAddToCart}
+                  className="bg-[#738A75] hover:bg-[#5E7560] text-white font-black px-6 py-3.5 rounded-2xl flex items-center gap-2 text-xs uppercase tracking-wider transition-all active:scale-95 shadow-md"
                 >
-                  <ArrowLeft className="w-4 h-4 stroke-[3px]" />
-                  <span>Kembali</span>
+                  <Plus className="w-4 h-4 stroke-[3px]" />
+                  <span>Tambah</span>
                 </button>
               </div>
             </div>

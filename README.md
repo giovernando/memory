@@ -6,12 +6,14 @@ A premium, modern web application for **Memory Coffee**, built with Next.js, Tai
 
 - **Immersive UI/UX**: Cinematic, parallax-driven homepage with smooth animations using Framer Motion.
 - **Dynamic Menu & Gallery**: Integrated with Supabase to serve up-to-date menu items and stunning gallery photos.
+- **Online Orders**: Customers can add menu items to a persistent cart, choose pickup or delivery and a payment method, submit orders, and view demo order history by phone number. Demo history is stored in the browser only.
 - **Table Reservations**: Seamless booking system with online/offline (local storage) fallback modes.
-- **Admin Dashboard (`/admin`)**: A fully featured content management system (CMS) to manage:
+- **Admin Dashboard (`/admin`)**: A content management system (CMS) to manage:
   - Menu Items
   - Gallery Photos
   - Section Imagery (Parallax, Sliders, Features)
   - Reservation Approvals
+  - Online order confirmations and status updates
 - **Image Optimization**: Client-side browser image compression before uploading to Supabase Storage.
 - **Responsive Design**: Tailored for both desktop and mobile viewing with premium "glassmorphism" and modern brutalist aesthetics.
 
@@ -58,7 +60,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 To fully utilize the online capabilities, execute the provided SQL schema in your Supabase SQL Editor:
 1. Open the file `supabase/schema.sql`.
 2. Copy its contents and run it in your [Supabase Dashboard](https://supabase.com/dashboard) -> **SQL Editor**.
-3. This script will set up all required tables (`menu_items`, `gallery_items`, `section_images`, `reservations`), configure Row Level Security (RLS) policies, insert initial seed data, and create the `coffee-assets` storage bucket.
+3. This script will set up all required tables (`menu_items`, `gallery_items`, `section_images`, `reservations`, `orders`), configure Row Level Security (RLS) policies, insert initial seed data, and create the `coffee-assets` storage bucket. Online customer orders are saved in the Supabase `orders` table and can be reviewed in the Supabase dashboard.
+
+For an existing Supabase project, run the latest `supabase/orders.sql` in the SQL Editor to add online order history, authenticated admin read access, and status updates without re-running the full schema. Log in to `/admin` using a Supabase Auth account to manage database orders.
+Run `supabase/currency.sql` to update the four sample menu prices to Indonesian Rupiah in an existing database.
 
 ### Running the Development Server
 

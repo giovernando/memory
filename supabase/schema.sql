@@ -72,10 +72,10 @@ create policy "Allow Public Delete on coffee-assets" on storage.objects for dele
 
 -- A. Menu Items (Homepage Signature Menu)
 insert into public.menu_items (name, description, price, image_url, sort_order) values
-('Signature Espresso', 'Rich and robust double-shot espresso brewed from our premium house blend.', '$6.50', '/images/foto10.webp', 1),
-('Vanilla Cloud Latte', 'Smooth espresso blended with creamy milk and cold-pressed vanilla bean syrup.', '$8.40', '/images/foto11.webp', 2),
-('Matcha Harmony', 'Japanese matcha whisked with silky steamed milk.', '$9.80', '/images/foto12.webp', 3),
-('Blueberry Muffin', 'Freshly baked muffin bursting with plump blueberries and a crumble top.', '$6.20', '/images/foto13.webp', 4)
+('Signature Espresso', 'Rich and robust double-shot espresso brewed from our premium house blend.', 'Rp25.000', '/images/foto10.webp', 1),
+('Vanilla Cloud Latte', 'Smooth espresso blended with creamy milk and cold-pressed vanilla bean syrup.', 'Rp35.000', '/images/foto11.webp', 2),
+('Matcha Harmony', 'Japanese matcha whisked with silky steamed milk.', 'Rp32.000', '/images/foto12.webp', 3),
+('Blueberry Muffin', 'Freshly baked muffin bursting with plump blueberries and a crumble top.', 'Rp20.000', '/images/foto13.webp', 4)
 on conflict do nothing;
 
 -- B. Homepage Gallery Cards (CardsParallax)
@@ -154,5 +154,52 @@ alter table public.reservations enable row level security;
 create policy "Allow Public Select Reservations" on public.reservations for select using (true);
 create policy "Allow Public Insert Reservations" on public.reservations for insert with check (true);
 create policy "Allow Public Write Reservations" on public.reservations for all using (true);
+
+-- 8. ONLINE ORDERS
+create table if not exists public.orders (
+  id uuid default gen_random_uuid() primary key,
+  order_code text not null,
+  customer_name text not null,
+  customer_phone text not null,
+  payment_method text not null check (payment_method in ('bank_transfer', 'qris', 'cash')),
+  fulfillment_type text not null check (fulfillment_type in ('pickup', 'delivery')),
+  delivery_address text,
+  notes text,
+  order_items jsonb not null,
+  subtotal numeric not null check (subtotal >= 0),
+  status text not null default 'pending' check (status in ('pending', 'confirmed', 'completed', 'cancelled')),
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.orders add column if not exists order_code text;
+alter table public.orders add column if not exists payment_method text;
+update public.orders
+set order_code = 'LEGACY-' || upper(left(replace(id::text, '-', ''), 12))
+where order_code is null or btrim(order_code) = '';
+alter table public.orders alter column order_code set not null;
+create unique index if not exists orders_order_code_unique on public.orders (order_code);
+alter table public.orders drop constraint if exists orders_payment_method_check;
+alter table public.orders add constraint orders_payment_method_check
+  check (payment_method is null or payment_method in ('bank_transfer', 'qris', 'cash')) not valid;
+
+alter table public.orders enable row level security;
+
+drop policy if exists "Allow Public Insert Orders" on public.orders;
+create policy "Allow Public Insert Orders" on public.orders
+  for insert with check (status = 'pending');
+drop policy if exists "Allow Authenticated Read Orders" on public.orders;
+create policy "Allow Authenticated Read Orders" on public.orders
+  for select to authenticated using (true);
+drop policy if exists "Allow Authenticated Update Order Status" on public.orders;
+create policy "Allow Authenticated Update Order Status" on public.orders
+  for update to authenticated
+  using (true)
+  with check (status in ('pending', 'confirmed', 'completed', 'cancelled'));
+
+grant insert on table public.orders to anon, authenticated;
+grant select on table public.orders to authenticated;
+grant update (status) on table public.orders to authenticated;
+
+notify pgrst, 'reload schema';
 
 
